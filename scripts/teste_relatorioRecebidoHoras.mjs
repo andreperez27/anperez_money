@@ -1201,8 +1201,11 @@ caso('parcial 50%: extra acompanha a fração recebida (750 × 50% = 375)', () =
 caso('parcial não quebra o rateio quando há dois pagamentos na mesma semana', () => {
   const periodo = definirPeriodo('mes', '2026-09-15')
   // Mesma semana 37: um integral (1650, sem extra) e um parcial
-  // (previsto 800, entrados 400 → fração 50% da semana: planejado 2450,
-  // recebido 2050; extra = 2050 − 1650 × 2050/2450 = 2050 − 1380,61 = 669,39).
+  // (previsto 800, entrados 400 → recebido 2050). O fixo é descontado
+  // INTEIRO porque o recebido (2050) já cobre o fixo (1650):
+  // extra = 2050 − 1650 = 400, rateado ∝ recebido (1650/2050, 400/2050).
+  // Regra anterior (proporcional) daria 669,39 — inflava o extra quando o
+  // recebido já é maior que o fixo (corrigido 27/11/2026).
   const plan = [
     entrada('2026-09-16', 1650, {
       lancamento_id: 2005,
@@ -1223,10 +1226,10 @@ caso('parcial não quebra o rateio quando há dois pagamentos na mesma semana', 
     valorRealPorLancamento: { 2005: 1650, 2006: 400 },
   })
   assert.equal(r.totalRecebido, 2050)
-  assert.equal(r.totalValorHorasExtras, 669.39)
-  // Rateio ∝ recebido: 1650/2050 e 400/2050 de 669,39.
-  assert.equal(r.recebimentos[0].valorHorasExtras, 538.78)
-  assert.equal(r.recebimentos[1].valorHorasExtras, 130.61)
+  // Fixo cheio descontado (2050 ≥ 1650) → 400; rateio ∝ recebido.
+  assert.equal(r.totalValorHorasExtras, 400)
+  assert.equal(r.recebimentos[0].valorHorasExtras, 321.95)
+  assert.equal(r.recebimentos[1].valorHorasExtras, 78.05)
 })
 
 // ============================================================================
@@ -1443,6 +1446,33 @@ caso('semana 39 (12/11/2026): a diferença de 120 do pagamento é 100% hora extr
   // 2.050 - 1.650 = 400 na 1ª linha; a diferença de 120 é toda extra.
   assert.deepStrictEqual(r.recebimentos.map((i) => i.valorHorasExtras), [400, 120])
   assert.equal(r.totalValorHorasExtras, 520)
+})
+
+caso('semana 47 (caso real 26/11/2026): extra = recebido − fixo cheio (2250 − 1650 = 600)', () => {
+  const periodo = definirPeriodo('mes', '2026-11-15')
+  // Previsto 2295 (fechamento do Ponto), entraram 2250 em 26/11 (98%) e os
+  // 45 restantes ficaram como pendência em 30/11. O fixo é da semana e é
+  // descontado INTEIRO: 2250 − 1650 = 600 (não 1650 × 2250/2295 = 1617,65
+  // que daria 632,35). A pendência de 45 será extra quando for recebida.
+  const plan = [
+    entrada('2026-11-25', 2295, {
+      lancamento_id: 6001,
+      ano_semana_trabalho: 2026,
+      semana_trabalho: 47,
+    }),
+  ]
+  const r = calcularRecebidoHoras({
+    planejamentosRealizados: plan,
+    fixoSemana: FIXO,
+    periodo,
+    dataRealPorLancamento: { 6001: '2026-11-26' },
+    valorRealPorLancamento: { 6001: 2250 },
+  })
+  assert.equal(r.totalRecebido, 2250)
+  assert.equal(r.recebimentos[0].valorPrevisto, 2295)
+  assert.equal(r.recebimentos[0].fracao, 2250 / 2295)
+  assert.equal(r.recebimentos[0].valorHorasExtras, 600)
+  assert.equal(r.totalValorHorasExtras, 600)
 })
 
 console.log(`\n${passou} testes passaram, ${falhou} falharam.`)

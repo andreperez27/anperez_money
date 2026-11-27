@@ -484,7 +484,15 @@ export function calcularRecebidoHoras({ planejamentosRealizados = [], fixoSemana
         ? g.valor / planejadoSemPendentes
         : (Number(g.valorPrevisto) > 0 ? g.valor / Number(g.valorPrevisto) : 1)
     }
-    const extras = arre2(Math.max(0, soma - baseSemana * fracaoRecebida))
+    // O FIXO é descontado INTEIRO quando o recebido já cobre o fixo da
+    // semana. A proporção do parcial (19/09/2026) só se aplica quando entrou
+    // MENOS que o fixo — caso contrário ela reduz a base e INFLAVA o extra
+    // (caso real 26/11/2026: semana 47 prevista 2295, recebidos 2250 = 98% →
+    // base 1650×0,98 = 1617,65 e extra 632,35; o correto é 2250 − 1650 = 600).
+    const baseDescontada = soma >= baseSemana
+      ? baseSemana
+      : arre2(baseSemana * fracaoRecebida)
+    const extras = arre2(Math.max(0, soma - baseDescontada))
     if (!(extras > 0)) continue
 
     const partes = ratearProporcional(grupo.map((g) => g.valor), extras)
