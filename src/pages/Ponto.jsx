@@ -125,8 +125,9 @@ export default function Ponto() {
         inicioISO: janela.inicioISO,
         fimISO: janela.fimISO,
         faltas: excecoes,
+        ferias,
       }),
-    [config.fixoSemana, resumo, feriados, excecoes, janela.inicioISO, janela.fimISO],
+    [config.fixoSemana, resumo, feriados, excecoes, ferias, janela.inicioISO, janela.fimISO],
   )
 
   // HE separada por destino para o card do Resumo (risco 4 aprovado): pagas

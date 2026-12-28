@@ -361,12 +361,16 @@ function mapaMinutosFalta(faltas = [], inicioISO, fimISO) {
 // fixo no código, para o desconto acompanhar reajuste futuro.
 // feriados aceita { data: 'YYYY-MM-DD' } ou 'YYYY-MM-DD' (mesma convenção de
 // ehFeriado). Se não houver janela, considera TODOS os feriados recebidos.
-export function descontoFeriadosDoFixo(fixoSemana, feriados = [], inicioISO, fimISO) {
+// Feriado dentro de FÉRIAS não desconta: o dia já está resolvido pelas férias
+// (carga cumprida, sem desconto) — descontar seria punir duas vezes o mesmo dia.
+export function descontoFeriadosDoFixo(fixoSemana, feriados = [], inicioISO, fimISO, ferias = []) {
   const fixo = Number(fixoSemana) || 0
   const dentro = (data) => !inicioISO || !fimISO || (data >= inicioISO && data <= fimISO)
+  const emFerias = (data) =>
+    (ferias ?? []).some((f) => f && f.data_inicio <= data && data <= f.data_fim)
   const total = feriados.reduce((acc, f) => {
     const data = typeof f === 'string' ? f : f.data
-    if (dentro(data) && diaSemanaIso(data) !== 6) return acc + fixo / 6
+    if (dentro(data) && diaSemanaIso(data) !== 6 && !emFerias(data)) return acc + fixo / 6
     return acc
   }, 0)
   return Math.round(total * 100) / 100
@@ -377,9 +381,9 @@ export function descontoFeriadosDoFixo(fixoSemana, feriados = [], inicioISO, fim
 // faltas (pagamento) + HE + diárias dom/fer. Piso zero no fixo (feriado +
 // falta nunca deixam negativo). Consumida por Ponto.jsx e reconciliação
 // (via valorFechadoDaSemana, que repassa as exceções) para nunca divergir.
-export function previstoAReceberDaSemana({ fixoSemana = 0, resumo = {}, feriados = [], inicioISO, fimISO, faltas = [] } = {}) {
+export function previstoAReceberDaSemana({ fixoSemana = 0, resumo = {}, feriados = [], inicioISO, fimISO, faltas = [], ferias = [] } = {}) {
   const fixo = Number(fixoSemana) || 0
-  const desconto = descontoFeriadosDoFixo(fixo, feriados, inicioISO, fimISO)
+  const desconto = descontoFeriadosDoFixo(fixo, feriados, inicioISO, fimISO, ferias)
   const descontoFaltas = descontoFaltasDoFixo(faltas, inicioISO, fimISO)
   const valor = Math.max(0, fixo - desconto - descontoFaltas) + Number(resumo.valorHe || 0) + Number(resumo.valorDomfer || 0)
   return {

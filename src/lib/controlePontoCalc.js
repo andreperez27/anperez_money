@@ -270,7 +270,7 @@ export function espelhoControlePonto({
         total: null,
       }
     }
-    const descFeriado = descontoFeriadosDoFixo(fixoSemana, [...feriadosSet], segunda, domingo)
+    const descFeriado = descontoFeriadosDoFixo(fixoSemana, [...feriadosSet], segunda, domingo, ferias ?? [])
     let descFaltas = 0
     let hePagaHoras = 0
     let hePagaValor = 0

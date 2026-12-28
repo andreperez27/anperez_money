@@ -106,6 +106,7 @@ export function valorFechadoDaSemana({ excecoes, config, ferias = [], feriados =
     inicioISO,
     fimISO,
     faltas: excecoes,
+    ferias,
   }).valor
 }
 
